@@ -1,10 +1,14 @@
 # Step 00: Readiness check
 
+Route: FDE Hackathon
+Hours: in class 2 · at home 6 · total 8
+
 ## Tool versions
 - node: v26.15.0
 - npm: 11.21.3
 - git: 2.55.0.windows.3
 - cf: 1.2.0
+- Bootcamp skills: work-checker and practice-questions installed, both self-tests pass (38/38, 29/29)
 
 ## The seven checks
 | Check | Passed? | What I read |
@@ -18,7 +22,7 @@
 | 7. Working with Claude in a Claude project | Yes | Added my GitHub fork to the project |
 
 ## Reflection
-- What I learned:Git: \intalling skills and making accounts over cloudflare, neon.keeping a fork synced with upstream, deleting a committed file properly, and using git mv for a capital-letter rename that Windows ignores.
+- What I learned:Git: intalling skills and making accounts over cloudflare, neon.keeping a fork synced with upstream, deleting a committed file properly, and using git mv for a capital-letter rename that Windows ignores.
 Terminal: an $env: variable lives only in its own window, so secrets belong in .dev.vars.
 TypeScript: Zod rejects bad input before any work happens, and await waits for a network reply.
 HTTP: status codes (200, 404, 401 vs 403), JSON headers and bearer tokens.
