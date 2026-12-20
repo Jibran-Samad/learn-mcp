@@ -4,7 +4,11 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
 	plugins: [cloudflare()],
-	fmt: { useTabs: true },
+	fmt: {
+		useTabs: true,
+		// README.md belongs to the bootcamp and must stay unchanged, so don't format it.
+		ignorePatterns: ["README.md"],
+	},
 	lint: {
 		extends: [workersLint],
 		env: workersLint.env,

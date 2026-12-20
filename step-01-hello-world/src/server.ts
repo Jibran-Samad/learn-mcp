@@ -1,4 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
+import { registerGetTime } from "./tools/get-time.ts";
+import { registerGreet } from "./tools/greet.ts";
 
 /**
  * Builds a fresh MCP server for one request.
@@ -14,7 +16,9 @@ export function createServer(): McpServer {
 		version: "0.1.0",
 	});
 
-	// Tools are registered here, one file per tool in src/tools/ (instruction 3).
+	// One file per tool in src/tools/. Registered on every request, on this request's server.
+	registerGreet(server);
+	registerGetTime(server);
 
 	return server;
 }
