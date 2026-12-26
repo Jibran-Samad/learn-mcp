@@ -2,10 +2,11 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 const inputSchema = z.object({
+	// No min(1): an empty or blank zone is treated like a missing one (UTC) in
+	// the handler, instead of failing validation.
 	timezone: z
 		.string()
 		.trim()
-		.min(1)
 		.max(64)
 		.optional()
 		.describe(
@@ -51,7 +52,9 @@ export function registerGetTime(server: McpServer): void {
 				openWorldHint: false,
 			},
 		},
-		async ({ timezone }) => {
+		async (input) => {
+			// After trim(), "" means the model sent nothing useful: treat it as missing.
+			const timezone = input.timezone === "" ? undefined : input.timezone;
 			const now = new Date();
 			// A bad zone is a recoverable mistake, so we answer in UTC and say so plainly
 			// instead of failing the call.

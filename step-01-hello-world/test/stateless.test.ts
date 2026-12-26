@@ -46,6 +46,15 @@ describe("get_time", () => {
 		expect(result.structuredContent).not.toHaveProperty("requestedTimezone");
 	});
 
+	it("treats an empty or blank zone as missing", async () => {
+		for (const timezone of ["", "   "]) {
+			const result = await callTool("get_time", { timezone });
+			expect(result.isError).toBeFalsy();
+			expect(result.structuredContent).toMatchObject({ timezone: "UTC", usedFallback: false });
+			expect(result.structuredContent).not.toHaveProperty("requestedTimezone");
+		}
+	});
+
 	it("falls back to UTC and says so for an invalid zone", async () => {
 		const result = await callTool("get_time", { timezone: "Mars/Olympus" });
 		expect(result.isError).toBeFalsy();

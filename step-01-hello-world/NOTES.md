@@ -2,7 +2,7 @@
 
 Live server: https://learn-mcp-step-01.jsk-dev.workers.dev/mcp
 Route: Semester edition / On my own / FDE Hackathon (keep one)
-Hours: in class __4_ · at home _4__ · total _8__
+Hours: in class 4 · at home 4 · total 8
 
 ## What I built and how to run it
 
@@ -20,7 +20,7 @@ Commands, run inside `step-01-hello-world/`:
 | Install               | `npm install`                                                                         |
 | Type-check            | `npm run typecheck` (generates Worker types with `cf workers types`, then runs `tsc`) |
 | Lint and format check | `npm run check`                                                                       |
-| Tests                 | `npm test` (7 tests in the Workers runtime, including 20 concurrent `greet` calls)    |
+| Tests                 | `npm test` (8 tests in the Workers runtime, including 20 concurrent `greet` calls)    |
 | Run locally           | `npm run dev`, then point the MCP Inspector at `http://localhost:<port>/mcp`          |
 | Deploy                | `npm run deploy` (needs `npx cf auth login` first)                                    |
 
@@ -33,6 +33,7 @@ Connected in Claude (Customize → Connectors → Add custom connector, no sign-
 - Versions pinned: `agents` 0.37.1 with `@modelcontextprotocol/server` 2.4.0 (the version `agents` lists as its peer, not the newest), `cf` 1.2.0, TypeScript 7.1.2.
 - Windows Smart App Control blocked Cloudflare's local runtime (`workerd.exe`) and the build tool, so I first ran the tools and tests in a cloud session, then turned Smart App Control off to deploy from my PC.
 - Changed the account's `workers.dev` subdomain from `mail2jibran` to `jsk-dev`, so client-facing URLs don't show my email name.
+
 I reviewed the available instructions and made decisions based on my understanding of the task. I retained the recommended approach where appropriate and made adjustments where necessary. Any changes or approaches I decided not to follow were based on their relevance, practicality, and suitability for the task.
 
 (Add anything Claude proposed that you changed, refused or fixed, in your own words.)
