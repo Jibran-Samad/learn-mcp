@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callTool, listTools } from "./mcp-client.ts";
 
 // Tests use a local, simulated KV namespace, never the one in Cloudflare.
@@ -8,9 +8,19 @@ beforeEach(async () => {
 	await Promise.all(keys.map((key) => env.NOTES.delete(key.name)));
 });
 
+afterEach(() => {
+	vi.restoreAllMocks();
+});
+
 async function textOf(name: string, args: Parameters<typeof callTool>[1]): Promise<string> {
 	const result = await callTool(name, args);
 	expect(result.isError).toBeFalsy();
+	return result.content[0]?.text ?? "";
+}
+
+async function errorOf(name: string, args: Parameters<typeof callTool>[1]): Promise<string> {
+	const result = await callTool(name, args);
+	expect(result.isError).toBe(true);
 	return result.content[0]?.text ?? "";
 }
 
@@ -156,6 +166,50 @@ describe("annotations", () => {
 			expect(tool.outputSchema).toBeDefined();
 			expect(tool.annotations?.openWorldHint).toBe(false);
 		}
+	});
+});
+
+describe("errors say what to do next", () => {
+	it.each(["get_note", "delete_note"])(
+		"%s points to list_notes for an unknown ID",
+		async (name) => {
+			const id = await addNote("Karachi Foods");
+			await callTool("delete_note", { id });
+			const text = await errorOf(name, { id });
+			expect(text).toContain(id);
+			expect(text).toContain("list_notes");
+		},
+	);
+
+	it("points to list_notes when the ID is really a name", async () => {
+		expect(await errorOf("get_note", { id: "Karachi Foods" })).toContain("list_notes");
+	});
+
+	it("tells the model to ask the user for missing text", async () => {
+		const text = await errorOf("create_note", { customer: "Karachi Foods", type: "call" });
+		expect(text).toContain("text is required");
+	});
+
+	it("names the allowed types", async () => {
+		const args = { customer: "Karachi Foods", type: "phone call", text: "Price list" };
+		expect(await errorOf("create_note", args)).toMatch(/call.*visit.*message.*other/);
+	});
+
+	it("does not call a wrong cursor an empty notebook", async () => {
+		await addNote("Karachi Foods");
+		const text = await errorOf("list_notes", { cursor: "made-up" });
+		expect(text).toContain("without a cursor");
+	});
+
+	it("hides internal details when KV fails, and warns against saving twice", async () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		vi.spyOn(env.NOTES, "put").mockRejectedValue(new Error("KV PUT failed: 503 internal"));
+
+		const args = { customer: "Karachi Foods", type: "call", text: "Price list" };
+		const text = await errorOf("create_note", args);
+		expect(text).toContain("before trying again");
+		expect(text).not.toContain("503");
+		expect(log).toHaveBeenCalledOnce();
 	});
 });
 

@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { noteSchema, removeNote } from "../notes-store.ts";
+import { orToolError, toolError } from "./errors.ts";
 import { noteIdSchema } from "./note-id.ts";
 
 // One note per call, by ID only: there is no "delete all" for a wrong call to reach.
@@ -28,19 +29,23 @@ export function registerDeleteNote(server: McpServer, kv: KVNamespace): void {
 				openWorldHint: false,
 			},
 		},
-		async ({ id }) => {
-			const note = await removeNote(kv, id);
-			if (note === null) {
-				return {
-					isError: true,
-					content: [{ type: "text", text: `Note ${id} was not found, so nothing was deleted.` }],
-				};
-			}
-			const { customer, type } = note;
-			return {
-				content: [{ type: "text", text: `Deleted the ${type} note for ${customer} (${id}).` }],
-				structuredContent: { id, customer, type },
-			};
-		},
+		({ id }) =>
+			orToolError(
+				"delete_note",
+				"The note may not be deleted. Use get_note to check.",
+				async () => {
+					const note = await removeNote(kv, id);
+					if (note === null) {
+						return toolError(
+							`No note has the ID ${id}, so nothing was deleted. It may already be gone. Use list_notes to find the right ID.`,
+						);
+					}
+					const { customer, type } = note;
+					return {
+						content: [{ type: "text", text: `Deleted the ${type} note for ${customer} (${id}).` }],
+						structuredContent: { id, customer, type },
+					};
+				},
+			),
 	);
 }
