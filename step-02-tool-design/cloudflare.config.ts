@@ -1,4 +1,4 @@
-import { defineConfig } from "cf/config";
+import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
@@ -9,6 +9,10 @@ export default defineConfig({
 		// compatibility is on by default for dates from 2026-08-04.
 		compatibilityDate: "2026-12-26",
 		entrypoint,
+		env: {
+			// Workers KV namespace learn-mcp-step-02-notes. The ID is not a secret.
+			NOTES: bindings.kv({ id: "6b63b66cd68b4d9a905581d2af499474" }),
+		},
 		observability: {
 			enabled: true,
 			logs: { enabled: true },
