@@ -1,7 +1,7 @@
 # Step 01 notes: Hello World: A Minimal Remote MCP Server on Cloudflare
 
 Live server: https://learn-mcp-step-01.jsk-dev.workers.dev/mcp
-Route: Semester edition / On my own / FDE Hackathon (keep one)
+Route: FDE Hackathon
 Hours: in class 4 · at home 4 · total 8
 
 ## What I built and how to run it
@@ -44,6 +44,6 @@ Practice:
 
 ## Reflection
 
-- What I learned:I learned the key concepts covered in this step and how to apply them practically.
-- What was hard, and how I got past it:Understanding the instructions and translating the concepts into practical implementation was challenging. I addressed this by reviewing the instructions and working through the examples.
-- What I will learn next on my own:I will build on this foundation by exploring the next step and applying the concepts through practical exercises.
+- What I learned:Some prompts, a remote server versus a local one, why the server is built fresh for every request, how a tool's description guides the model, deploying with cfI learned the key concepts covered in this step and how to apply them practically.
+- What was hard, and how I got past it:Windows Smart App Control blocking workerd.exe and the build tool, the cloud session, turning it off, the workers.dev subdomain, putting the test prompt in the wrong place at first. Understanding the instructions and translating the concepts into practical implementation was challenging. I addressed this by reviewing the instructions and working through the examples.
+- What I will learn next on my own:Step 02's tool design, how Claude chooses between tools, or MCP auth. I will build on this foundation by exploring the next step and applying the concepts through practical exercises.
