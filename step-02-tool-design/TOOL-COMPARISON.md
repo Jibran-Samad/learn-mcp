@@ -17,8 +17,9 @@ process_data
 **Good:**
 
 ```text
-create_note: "Adds a new customer account note and returns its ID. Use it when the
-user wants to add, save, write down or log a note about a customer..."
+create_note: "Writes down and saves a customer note in Stockroom, the sales team's
+record of customer calls, visits and messages, and returns the note's ID. Use it
+when the user describes contact with a customer and wants it noted, saved..."
   customer: 1 to 80 characters (required), "...for example Karachi Foods"
   type: call | visit | message | other (required)
   text: 1 to 2,000 characters (required), "What to remember, including people and dates..."
@@ -44,3 +45,16 @@ The bad tool also saves under a key that `list_notes` doesn't look for, so even 
 ## What this does not prove
 
 This compares the designs. It does not measure how often a model picks each tool. The prompts tried in Claude and ChatGPT at the end of this step test the good tools only.
+
+## What happened in Claude
+
+A good design is not a guarantee either. The first wording failed in two ways:
+
+- **"Write that down for me" went to Claude's own memory**, not to `create_note`. The description now starts with the user's words and says which record the note goes into. After that, `create_note` was picked both times.
+- **"What exactly did Sana say about the delivery?" made Claude search past chats**, not call `get_note`. The description now says the tool gives what a customer said. The retest worked, but its prompt also changed, to ask for the visit note, so it doesn't show which change made the difference.
+
+`list_notes` was picked first time. For `delete_note`, Claude found the note, said that deleting is permanent and asked before doing it.
+
+## What happened in ChatGPT
+
+With the final wording, ChatGPT gave the right result for all four prompts: save, list, read and delete. It also added "follow-ups" of its own that are not in the notes, so its answer is not an exact copy of what is stored.

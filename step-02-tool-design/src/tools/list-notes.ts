@@ -34,7 +34,7 @@ export function registerListNotes(server: McpServer, kv: KVNamespace): void {
 		{
 			title: "List customer notes",
 			description:
-				"Lists customer account notes, newest first, with each note's ID, customer, type, date and a short preview. Use it when the user asks to see their notes, wants notes about a customer, or refers to a note without giving its ID. It does not return full text: use get_note for that. A note added in the last minute may not be listed yet.",
+				"Lists the customer notes saved in Stockroom, newest first, with each note's ID, customer, type, date and a short preview. Use it when the user asks what they have on their customers, wants notes about a customer, or refers to a note without giving its ID. It does not return full text: use get_note for that. A note added in the last minute may not be listed yet.",
 			inputSchema,
 			outputSchema,
 			// Changes nothing, so a client may run it without asking the user.

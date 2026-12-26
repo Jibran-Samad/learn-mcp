@@ -17,7 +17,7 @@ export function registerDeleteNote(server: McpServer, kv: KVNamespace): void {
 		{
 			title: "Delete a customer note",
 			description:
-				"Permanently deletes one customer account note by its ID. This cannot be undone. Use it only when the user asks to delete or remove a particular note. If you don't have the ID, list_notes gives it.",
+				"Permanently deletes one customer note from Stockroom by its ID. This cannot be undone. Use it only when the user asks to delete, remove or get rid of a particular note. If you don't have the ID, list_notes gives it.",
 			inputSchema,
 			outputSchema,
 			// Removes data for good, so a client should ask the user first. A second call

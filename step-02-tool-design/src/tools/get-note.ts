@@ -12,7 +12,7 @@ export function registerGetNote(server: McpServer, kv: KVNamespace): void {
 		{
 			title: "Read a customer note",
 			description:
-				"Reads one customer account note in full, by its ID. Use it when the user wants the details of a particular note. If you don't have the ID, list_notes gives it.",
+				"Opens one customer note saved in Stockroom and reads its full text: what the customer said, asked for or complained about on a call, visit or message. Use it when the user asks what a customer or their staff said, or wants the details of a note. It needs the note's ID, which list_notes gives.",
 			inputSchema,
 			outputSchema: noteSchema,
 			// Changes nothing, so a client may run it without asking the user.

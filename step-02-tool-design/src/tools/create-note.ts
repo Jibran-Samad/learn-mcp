@@ -33,9 +33,11 @@ export function registerCreateNote(server: McpServer, kv: KVNamespace): void {
 	server.registerTool(
 		"create_note",
 		{
-			title: "Add a customer note",
+			title: "Save a customer note",
+			// In the first test, Claude saved these notes to its own memory instead. So the
+			// first words now match how reps ask, and say which record the note goes into.
 			description:
-				"Adds a new customer account note and returns its ID. Use it when the user wants to add, save, write down or log a note about a customer, such as a call or a visit. It always creates a new note and cannot change an existing one.",
+				"Writes down and saves a customer note in Stockroom, the sales team's record of customer calls, visits and messages, and returns the note's ID. Use it when the user describes contact with a customer and wants it noted, saved, written down, logged or remembered. It always adds a new note and cannot change an existing one.",
 			inputSchema,
 			outputSchema,
 			// Writes, but only adds: it never changes or removes a note. Calling it twice
