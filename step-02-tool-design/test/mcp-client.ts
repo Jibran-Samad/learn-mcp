@@ -29,7 +29,14 @@ const toolResultSchema = z.object({
 });
 
 const toolListSchema = z.object({
-	tools: z.array(z.object({ name: z.string() })),
+	tools: z.array(
+		z.object({
+			name: z.string(),
+			title: z.string().optional(),
+			outputSchema: z.record(z.string(), z.json()).optional(),
+			annotations: z.record(z.string(), z.json()).optional(),
+		}),
+	),
 });
 
 export type ToolResult = z.infer<typeof toolResultSchema>;
@@ -60,10 +67,10 @@ async function mcpRequest(method: string, params: CallParams | null, id: number)
 	return body.result;
 }
 
-/** Lists the server's tools by name. */
-export async function listToolNames(): Promise<Array<string>> {
+/** Lists the server's tools as a client sees them. */
+export async function listTools(): Promise<z.infer<typeof toolListSchema>["tools"]> {
 	const result = toolListSchema.parse(await mcpRequest("tools/list", null, 1));
-	return result.tools.map((tool) => tool.name);
+	return result.tools;
 }
 
 /** Calls one tool and returns its parsed result. */

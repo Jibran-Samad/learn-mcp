@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { noteTypes, saveNote } from "../notes-store.ts";
+import { noteSchema, noteTypes, saveNote } from "../notes-store.ts";
 
 const inputSchema = z.object({
 	customer: z
@@ -24,6 +24,9 @@ const inputSchema = z.object({
 		),
 });
 
+// The model just sent the text, so sending it back would only fill its context.
+const outputSchema = noteSchema.omit({ text: true });
+
 export function registerCreateNote(server: McpServer, kv: KVNamespace): void {
 	server.registerTool(
 		"create_note",
@@ -32,13 +35,24 @@ export function registerCreateNote(server: McpServer, kv: KVNamespace): void {
 			description:
 				"Adds a new customer account note and returns its ID. Use it when the user wants to add, save, write down or log a note about a customer, such as a call or a visit. It always creates a new note and cannot change an existing one.",
 			inputSchema,
+			outputSchema,
+			// Writes, but only adds: it never changes or removes a note. Calling it twice
+			// saves two notes, so it is not idempotent.
+			annotations: {
+				readOnlyHint: false,
+				destructiveHint: false,
+				idempotentHint: false,
+				openWorldHint: false,
+			},
 		},
 		async (input) => {
 			const note = await saveNote(kv, input);
+			const { text: _text, ...saved } = note;
 			return {
 				content: [
 					{ type: "text", text: `Saved a ${note.type} note for ${note.customer}. ID: ${note.id}` },
 				],
+				structuredContent: saved,
 			};
 		},
 	);

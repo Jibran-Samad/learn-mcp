@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { callTool, listToolNames } from "./mcp-client.ts";
+import { callTool, listTools } from "./mcp-client.ts";
 
 // Tests use a local, simulated KV namespace, never the one in Cloudflare.
 beforeEach(async () => {
@@ -15,13 +15,14 @@ async function textOf(name: string, args: Parameters<typeof callTool>[1]): Promi
 }
 
 async function addNote(customer: string, text = "Wants a price list on Friday"): Promise<string> {
-	const saved = await textOf("create_note", { customer, type: "call", text });
-	return /note_\w+/.exec(saved)?.[0] ?? "";
+	const result = await callTool("create_note", { customer, type: "call", text });
+	expect(result.isError).toBeFalsy();
+	return String(result.structuredContent?.id);
 }
 
 describe("notes tools", () => {
 	it("offers the four notes tools", async () => {
-		const names = await listToolNames();
+		const names = (await listTools()).map((tool) => tool.name);
 		expect(names.sort()).toEqual(["create_note", "delete_note", "get_note", "list_notes"]);
 	});
 
@@ -87,6 +88,74 @@ describe("list_notes", () => {
 
 	it("says so when there are no notes", async () => {
 		expect(await textOf("list_notes", {})).toBe("There are no notes to show.");
+	});
+});
+
+describe("structured output", () => {
+	it("returns the same note as data and as text", async () => {
+		const id = await addNote("Karachi Foods");
+		const result = await callTool("get_note", { id });
+		expect(result.structuredContent).toMatchObject({
+			id,
+			customer: "Karachi Foods",
+			type: "call",
+			text: "Wants a price list on Friday",
+		});
+		expect(result.content[0]?.text).toContain("Wants a price list on Friday");
+	});
+
+	it("gives the next page's cursor as data, and none on the last page", async () => {
+		await addNote("First");
+		await addNote("Second");
+		const page1 = await callTool("list_notes", { limit: 1 });
+		expect(page1.structuredContent?.notes).toHaveLength(1);
+
+		const cursor = String(page1.structuredContent?.nextCursor);
+		const page2 = await callTool("list_notes", { limit: 1, cursor });
+		expect(page2.structuredContent?.notes).toHaveLength(1);
+		expect(page2.structuredContent).not.toHaveProperty("nextCursor");
+	});
+
+	it("does not send the text back after saving", async () => {
+		const result = await callTool("create_note", { customer: "A", type: "visit", text: "B" });
+		expect(result.structuredContent).toMatchObject({ customer: "A", type: "visit" });
+		expect(result.structuredContent).not.toHaveProperty("text");
+	});
+
+	it("says which note was deleted", async () => {
+		const id = await addNote("Karachi Foods");
+		const result = await callTool("delete_note", { id });
+		expect(result.structuredContent).toEqual({ id, customer: "Karachi Foods", type: "call" });
+	});
+
+	it("marks a missing note as an error", async () => {
+		const id = await addNote("Karachi Foods");
+		await callTool("delete_note", { id });
+		expect((await callTool("get_note", { id })).isError).toBe(true);
+		expect((await callTool("delete_note", { id })).isError).toBe(true);
+	});
+});
+
+describe("annotations", () => {
+	it("tells clients which tools are safe and which delete", async () => {
+		const tools = await listTools();
+		const hints = Object.fromEntries(
+			tools.map(({ name, annotations }) => [
+				name,
+				{ readOnly: annotations?.readOnlyHint, destructive: annotations?.destructiveHint },
+			]),
+		);
+		expect(hints).toEqual({
+			list_notes: { readOnly: true, destructive: false },
+			get_note: { readOnly: true, destructive: false },
+			create_note: { readOnly: false, destructive: false },
+			delete_note: { readOnly: false, destructive: true },
+		});
+		for (const tool of tools) {
+			expect(tool.title).toBeTruthy();
+			expect(tool.outputSchema).toBeDefined();
+			expect(tool.annotations?.openWorldHint).toBe(false);
+		}
 	});
 });
 

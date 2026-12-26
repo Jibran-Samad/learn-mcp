@@ -1,10 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { removeNote } from "../notes-store.ts";
+import { noteSchema, removeNote } from "../notes-store.ts";
 import { noteIdSchema } from "./note-id.ts";
 
 // One note per call, by ID only: there is no "delete all" for a wrong call to reach.
 const inputSchema = z.object({ id: noteIdSchema });
+
+const outputSchema = noteSchema
+	.pick({ id: true, customer: true, type: true })
+	.describe("The note that was deleted.");
 
 export function registerDeleteNote(server: McpServer, kv: KVNamespace): void {
 	server.registerTool(
@@ -14,14 +18,29 @@ export function registerDeleteNote(server: McpServer, kv: KVNamespace): void {
 			description:
 				"Permanently deletes one customer account note by its ID. This cannot be undone. Use it only when the user asks to delete or remove a particular note. If you don't have the ID, list_notes gives it.",
 			inputSchema,
+			outputSchema,
+			// Removes data for good, so a client should ask the user first. A second call
+			// for the same ID changes nothing more, which is what idempotent means.
+			annotations: {
+				readOnlyHint: false,
+				destructiveHint: true,
+				idempotentHint: true,
+				openWorldHint: false,
+			},
 		},
 		async ({ id }) => {
 			const note = await removeNote(kv, id);
-			const text =
-				note === null
-					? `Note ${id} was not found, so nothing was deleted.`
-					: `Deleted the ${note.type} note for ${note.customer} (${id}).`;
-			return { content: [{ type: "text", text }] };
+			if (note === null) {
+				return {
+					isError: true,
+					content: [{ type: "text", text: `Note ${id} was not found, so nothing was deleted.` }],
+				};
+			}
+			const { customer, type } = note;
+			return {
+				content: [{ type: "text", text: `Deleted the ${type} note for ${customer} (${id}).` }],
+				structuredContent: { id, customer, type },
+			};
 		},
 	);
 }

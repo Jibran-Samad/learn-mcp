@@ -8,19 +8,24 @@ export const noteTypes = ["call", "visit", "message", "other"] as const;
 export const NOTE_ID_PATTERN = /^note_\d{13}[0-9a-f]{8}$/;
 
 export const noteSchema = z.object({
-	id: z.string().regex(NOTE_ID_PATTERN),
-	customer: z.string(),
-	type: z.enum(noteTypes),
-	text: z.string(),
-	createdAt: z.iso.datetime(),
+	id: z
+		.string()
+		.regex(NOTE_ID_PATTERN)
+		.describe("The note's ID, used by get_note and delete_note."),
+	customer: z.string().describe("The customer business, as typed by a user."),
+	type: z.enum(noteTypes).describe("How the contact happened."),
+	text: z.string().describe("The full note, as typed by a user."),
+	createdAt: z.iso.datetime().describe("When the note was saved, as an ISO 8601 UTC timestamp."),
 });
 
 export type Note = z.infer<typeof noteSchema>;
 export type NewNote = Pick<Note, "customer" | "type" | "text">;
 
-const summarySchema = noteSchema.omit({ text: true }).extend({ preview: z.string() });
+export const noteSummarySchema = noteSchema.omit({ text: true }).extend({
+	preview: z.string().describe("The first 60 characters of the note, as typed by a user."),
+});
 
-export type NoteSummary = z.infer<typeof summarySchema>;
+export type NoteSummary = z.infer<typeof noteSummarySchema>;
 export type NotePage = { notes: Array<NoteSummary>; nextCursor?: string };
 
 const PREFIX = "note_";
@@ -63,7 +68,7 @@ export async function listNotes(
 	options: { limit: number; cursor?: string },
 ): Promise<NotePage> {
 	const page = await kv.list<Omit<NoteSummary, "id">>({ prefix: PREFIX, ...options });
-	const notes = page.keys.map((key) => summarySchema.parse({ ...key.metadata, id: key.name }));
+	const notes = page.keys.map((key) => noteSummarySchema.parse({ ...key.metadata, id: key.name }));
 	return page.list_complete ? { notes } : { notes, nextCursor: page.cursor };
 }
 
