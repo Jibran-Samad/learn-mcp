@@ -12,6 +12,12 @@ export default defineConfig({
 		env: {
 			// Workers KV namespace learn-mcp-step-04-notes. The ID is not a secret.
 			NOTES: bindings.kv({ id: "f6c3638af5eb47ffbd033966b54e71fc" }),
+			// D1 database learn-mcp-step-04-auth: users, companies, sessions and sign-ins only.
+			// The ID is not a secret.
+			AUTH_DB: bindings.d1({
+				name: "learn-mcp-step-04-auth",
+				id: "180b011c-7743-4948-8710-275e90b3aa64",
+			}),
 		},
 		observability: {
 			enabled: true,
