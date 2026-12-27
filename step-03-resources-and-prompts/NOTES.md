@@ -14,7 +14,7 @@ Step 02 had only tools. This step adds resources and a prompt, so the same custo
 
 For example, a rep saves a note after a visit (tool), then attaches it to a chat to prepare for the next one (resource). At the end of the week, a manager picks "Summarize my notes" (prompt).
 
-When a note is created or deleted, the server also tells any app that is listening that the list has changed.
+When a note is created or deleted, the server also tells any app that is listening that the list has changed. This reaches only apps connected to the same running copy of the server.
 
 Commands, run inside `step-03-resources-and-prompts/`: `npm install`, `npm run typecheck`, `npm run check`, `npm test`, `npm run dev`, `npm run deploy`.
 
@@ -59,6 +59,20 @@ A skill served over MCP (step 10) holds the same kind of know-how, but reaches t
 | Why it travels better | Depends on each app having a menu for prompts | Works from an ordinary request, but still needs an app that supports the Skills extension                 |
 
 `summarize_notes` still suits a manager who likes choosing the same weekly summary on purpose.
+
+## What testing showed
+
+_Drafted with Claude from my tests and the server's logs, 27 December 2026._
+
+|           | Claude                                                                                  | ChatGPT                                                                                                  |
+| --------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Resources | Work. Notes are under **+ → Plugins → Files**, and I attached one (`claude.png`)        | ChatGPT never asked the server for them. Checked in the MCP Inspector instead (`inspector-resource.jpg`) |
+| Prompt    | Works. `summarize_notes` gave a summary by customer with note IDs (`claude-prompt.png`) | ChatGPT never asked the server for it. Checked in the MCP Inspector instead (`inspector-prompt.jpg`)     |
+| Tools     | Work. Used to save, list and read notes                                                 | Work. ChatGPT listed both notes and opened the right one (`chatgpt.png`)                                 |
+
+- **ChatGPT used only the tools.** In my test, the logs show it asked for the tool list and then called `list_notes` and `get_note`. It never requested resources or prompts, and OpenAI's guide to custom MCP servers mentions only tools. This is why I kept `get_note` as well as the resource.
+- **The list in Claude can be out of date.** At first it showed only a deleted test note, not my two new ones. They appeared after Claude asked the server for the list again.
+- **KV can show old data for longer than a minute.** The prompt's summary also included that test note, about three hours after it was deleted. The logs show Claude called `list_notes` at that moment, from Cloudflare's Virginia location, while a check of the store and a call from Pakistan about a minute later showed only my two notes. The likely cause is an old copy in that location: Cloudflare says changes can take "60 seconds or more" to reach other locations. That is acceptable for made-up notes, but not for business records, which move to Postgres in step 5.
 
 ## Practice
 
