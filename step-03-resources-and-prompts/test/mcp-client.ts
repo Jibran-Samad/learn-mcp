@@ -64,6 +64,33 @@ const resourceContentsSchema = z.object({
 	cacheScope: z.string(),
 });
 
+const promptListSchema = z.object({
+	prompts: z.array(
+		z.object({
+			name: z.string(),
+			title: z.string().optional(),
+			arguments: z
+				.array(
+					z.object({
+						name: z.string(),
+						description: z.string().optional(),
+						required: z.boolean().optional(),
+					}),
+				)
+				.optional(),
+		}),
+	),
+});
+
+const promptSchema = z.object({
+	messages: z.array(
+		z.object({
+			role: z.string(),
+			content: z.object({ type: z.literal("text"), text: z.string() }),
+		}),
+	),
+});
+
 type Params = Record<string, z.core.util.JSONType>;
 
 /** A JSON-RPC error, which is how a resource read fails: there is no isError result. */
@@ -135,6 +162,20 @@ export async function listResourceTemplates(): Promise<z.infer<typeof templateLi
 /** Reads one resource. The Mcp-Name header carries the URI for resources/read. */
 export async function readResource(uri: string): Promise<z.infer<typeof resourceContentsSchema>> {
 	return resourceContentsSchema.parse(await mcpRequest("resources/read", { uri }, 1, uri));
+}
+
+/** Lists the prompts a person could pick. */
+export async function listPrompts(): Promise<z.infer<typeof promptListSchema>["prompts"]> {
+	return promptListSchema.parse(await mcpRequest("prompts/list", {}, 1)).prompts;
+}
+
+/** Fills in one prompt and returns its messages. */
+export async function getPrompt(
+	name: string,
+	args: Params,
+): Promise<z.infer<typeof promptSchema>["messages"]> {
+	const result = await mcpRequest("prompts/get", { name, arguments: args }, 1, name);
+	return promptSchema.parse(result).messages;
 }
 
 /**
