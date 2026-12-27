@@ -11,7 +11,11 @@ const outputSchema = noteSchema
 	.pick({ id: true, customer: true, type: true })
 	.describe("The note that was deleted.");
 
-export function registerDeleteNote(server: McpServer, kv: KVNamespace): void {
+export function registerDeleteNote(
+	server: McpServer,
+	kv: KVNamespace,
+	onNotesChanged: () => void,
+): void {
 	server.registerTool(
 		"delete_note",
 		{
@@ -40,6 +44,7 @@ export function registerDeleteNote(server: McpServer, kv: KVNamespace): void {
 							`No note has the ID ${id}, so nothing was deleted. It may already be gone. Use list_notes to find the right ID.`,
 						);
 					}
+					onNotesChanged();
 					const { customer, type } = note;
 					return {
 						content: [{ type: "text", text: `Deleted the ${type} note for ${customer} (${id}).` }],

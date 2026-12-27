@@ -29,7 +29,11 @@ const inputSchema = z.object({
 // The model just sent the text, so sending it back would only fill its context.
 const outputSchema = noteSchema.omit({ text: true });
 
-export function registerCreateNote(server: McpServer, kv: KVNamespace): void {
+export function registerCreateNote(
+	server: McpServer,
+	kv: KVNamespace,
+	onNotesChanged: () => void,
+): void {
 	server.registerTool(
 		"create_note",
 		{
@@ -56,6 +60,7 @@ export function registerCreateNote(server: McpServer, kv: KVNamespace): void {
 				"The note may not be saved. Use list_notes to check before trying again.",
 				async () => {
 					const note = await saveNote(kv, input);
+					onNotesChanged();
 					const { text: _text, ...saved } = note;
 					return {
 						content: [
