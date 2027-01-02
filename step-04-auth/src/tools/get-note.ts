@@ -1,12 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { noteSchema, readNote } from "../notes-store.ts";
+import type { Notes } from "../notes-store.ts";
+import { noteSchema } from "../notes-store.ts";
 import { orToolError, toolError } from "./errors.ts";
 import { noteIdSchema } from "./note-id.ts";
 
 const inputSchema = z.object({ id: noteIdSchema });
 
-export function registerGetNote(server: McpServer, kv: KVNamespace): void {
+export function registerGetNote(server: McpServer, notes: Notes): void {
 	server.registerTool(
 		"get_note",
 		{
@@ -25,7 +26,7 @@ export function registerGetNote(server: McpServer, kv: KVNamespace): void {
 		},
 		({ id }) =>
 			orToolError("get_note", "Try again in a moment.", async () => {
-				const note = await readNote(kv, id);
+				const note = await notes.read(id);
 				if (note === null) {
 					// There is no note to put in structuredContent, so this must be an error result.
 					return toolError(

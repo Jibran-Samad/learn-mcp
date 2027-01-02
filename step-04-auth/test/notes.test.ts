@@ -31,9 +31,15 @@ async function addNote(customer: string, text = "Wants a price list on Friday"):
 }
 
 describe("notes tools", () => {
-	it("offers the four notes tools", async () => {
+	it("offers the four notes tools and the member list", async () => {
 		const names = (await listTools()).map((tool) => tool.name);
-		expect(names.sort()).toEqual(["create_note", "delete_note", "get_note", "list_notes"]);
+		expect(names.sort()).toEqual([
+			"create_note",
+			"delete_note",
+			"get_note",
+			"list_company_members",
+			"list_notes",
+		]);
 	});
 
 	it("keeps a note between separate requests", async () => {
@@ -160,6 +166,7 @@ describe("annotations", () => {
 			get_note: { readOnly: true, destructive: false },
 			create_note: { readOnly: false, destructive: false },
 			delete_note: { readOnly: false, destructive: true },
+			list_company_members: { readOnly: true, destructive: false },
 		});
 		for (const tool of tools) {
 			expect(tool.title).toBeTruthy();

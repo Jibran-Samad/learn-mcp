@@ -115,10 +115,15 @@ export class McpError extends Error {
  * request context, and in tests a stream opened by one call can't then be written
  * to by another, which is what a list-changed notification does.
  */
-async function post(method: string, params: Params, id: number, name?: string): Promise<Response> {
+async function post(
+	method: string,
+	params: Params,
+	id: number,
+	{ name, token }: { name?: string; token?: string } = {},
+): Promise<Response> {
 	const headers = new Headers({
 		"Content-Type": "application/json",
-		Authorization: `Bearer ${await accessToken()}`,
+		Authorization: `Bearer ${token ?? (await accessToken())}`,
 		Accept: "application/json, text/event-stream",
 		"MCP-Protocol-Version": PROTOCOL_VERSION,
 		"Mcp-Method": method,
@@ -134,13 +139,23 @@ async function post(method: string, params: Params, id: number, name?: string): 
 	});
 }
 
-async function mcpRequest(method: string, params: Params, id: number, name?: string) {
-	const response = await post(method, params, id, name);
+async function mcpRequest(
+	method: string,
+	params: Params,
+	id: number,
+	options?: { name?: string; token?: string },
+) {
+	const response = await post(method, params, id, options);
 	const body = jsonRpcResponseSchema.parse(await response.json());
 	if (body.error) {
 		throw new McpError(body.error.code, body.error.message);
 	}
 	return body.result;
+}
+
+/** Options for a request, leaving out what is not set. Without a token, the test user calls. */
+function as(token?: string, name?: string): { name?: string; token?: string } {
+	return { ...(token === undefined ? null : { token }), ...(name === undefined ? null : { name }) };
 }
 
 /** Lists the server's tools as a client sees them. */
@@ -150,15 +165,20 @@ export async function listTools(): Promise<z.infer<typeof toolListSchema>["tools
 }
 
 /** Calls one tool and returns its parsed result. */
-export async function callTool(name: string, args: Params, id = 1): Promise<ToolResult> {
+export async function callTool(
+	name: string,
+	args: Params,
+	id = 1,
+	token?: string,
+): Promise<ToolResult> {
 	return toolResultSchema.parse(
-		await mcpRequest("tools/call", { name, arguments: args }, id, name),
+		await mcpRequest("tools/call", { name, arguments: args }, id, as(token, name)),
 	);
 }
 
 /** Lists the resources a person could attach. */
-export async function listResources(): Promise<z.infer<typeof resourceListSchema>> {
-	return resourceListSchema.parse(await mcpRequest("resources/list", {}, 1));
+export async function listResources(token?: string): Promise<z.infer<typeof resourceListSchema>> {
+	return resourceListSchema.parse(await mcpRequest("resources/list", {}, 1, as(token)));
 }
 
 export async function listResourceTemplates(): Promise<z.infer<typeof templateListSchema>> {
@@ -166,8 +186,13 @@ export async function listResourceTemplates(): Promise<z.infer<typeof templateLi
 }
 
 /** Reads one resource. The Mcp-Name header carries the URI for resources/read. */
-export async function readResource(uri: string): Promise<z.infer<typeof resourceContentsSchema>> {
-	return resourceContentsSchema.parse(await mcpRequest("resources/read", { uri }, 1, uri));
+export async function readResource(
+	uri: string,
+	token?: string,
+): Promise<z.infer<typeof resourceContentsSchema>> {
+	return resourceContentsSchema.parse(
+		await mcpRequest("resources/read", { uri }, 1, as(token, uri)),
+	);
 }
 
 /** Lists the prompts a person could pick. */
@@ -180,7 +205,7 @@ export async function getPrompt(
 	name: string,
 	args: Params,
 ): Promise<z.infer<typeof promptSchema>["messages"]> {
-	const result = await mcpRequest("prompts/get", { name, arguments: args }, 1, name);
+	const result = await mcpRequest("prompts/get", { name, arguments: args }, 1, { name });
 	return promptSchema.parse(result).messages;
 }
 
@@ -188,11 +213,12 @@ export async function getPrompt(
  * Opens a subscriptions/listen stream for changes to the resource list. next()
  * waits for the next message and returns its method.
  */
-export async function listenForResourceChanges() {
+export async function listenForResourceChanges(token?: string) {
 	const response = await post(
 		"subscriptions/listen",
 		{ notifications: { resourcesListChanged: true } },
 		99,
+		as(token),
 	);
 	if (response.body === null) {
 		throw new Error("subscriptions/listen returned no stream");

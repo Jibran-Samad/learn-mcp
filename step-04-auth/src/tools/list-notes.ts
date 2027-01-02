@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { listNotes, noteSummarySchema } from "../notes-store.ts";
+import type { Notes } from "../notes-store.ts";
+import { noteSummarySchema } from "../notes-store.ts";
 import { orToolError, toolError } from "./errors.ts";
 
 const inputSchema = z.object({
@@ -28,7 +29,7 @@ const outputSchema = z.object({
 		.describe("Pass this as cursor to get older notes. Missing on the last page."),
 });
 
-export function registerListNotes(server: McpServer, kv: KVNamespace): void {
+export function registerListNotes(server: McpServer, notes: Notes): void {
 	server.registerTool(
 		"list_notes",
 		{
@@ -50,7 +51,7 @@ export function registerListNotes(server: McpServer, kv: KVNamespace): void {
 				"list_notes",
 				"Try again without a cursor, to start from the newest notes.",
 				async () => {
-					const page = await listNotes(kv, cursor === undefined ? { limit } : { limit, cursor });
+					const page = await notes.list(cursor === undefined ? { limit } : { limit, cursor });
 
 					if (page.notes.length === 0 && page.nextCursor === undefined) {
 						// KV can answer a wrong cursor with an empty page. Without this, the model

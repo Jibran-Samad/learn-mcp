@@ -8,7 +8,7 @@ const unused = () => Promise.reject(new Error("Not available while generating th
 
 export const auth = createAuth({
 	database: new DatabaseSync(":memory:"),
-	companies: { listFor: unused, roleOf: unused, ensureOne: unused },
+	companies: { listFor: unused, roleOf: unused, membersOf: unused, ensureOne: unused },
 	baseURL: "http://localhost",
 	secret: "only-for-generating-the-schema-never-a-real-secret",
 });

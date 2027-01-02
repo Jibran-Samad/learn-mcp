@@ -35,7 +35,7 @@ function notAMember(): Response {
 export function protect(
 	request: Request,
 	{ auth, companies, baseURL }: Protection,
-	serve: (authInfo: AuthInfo) => Promise<Response>,
+	serve: (caller: Caller, authInfo: AuthInfo) => Promise<Response>,
 ): Promise<Response> {
 	const resource = mcpResource(baseURL);
 	const check = requireMcpAuth(
@@ -46,7 +46,7 @@ export function protect(
 				return notAMember();
 			}
 			const { azp, scope, exp } = tokenSchema.parse(claims);
-			return serve({
+			return serve(caller, {
 				// The tools never need the token itself, so it stops here.
 				token: "",
 				clientId: azp,

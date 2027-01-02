@@ -7,7 +7,8 @@ import { escapeHtml, page } from "./html.ts";
 type PageContext = { request: Request; auth: Auth; companies: Companies };
 
 const scopeDescriptions: Record<string, string> = {
-	[NOTES_SCOPE]: "Read, add and delete your own customer notes in this company",
+	[NOTES_SCOPE]:
+		"Read, add and delete your own customer notes in this company and, if you are an admin, see who its members are",
 	offline_access: "Stay connected, so you don't have to sign in every time",
 };
 

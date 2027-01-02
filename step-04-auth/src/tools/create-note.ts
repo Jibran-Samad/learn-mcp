@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { noteSchema, noteTypes, saveNote } from "../notes-store.ts";
+import type { Notes } from "../notes-store.ts";
+import { noteSchema, noteTypes } from "../notes-store.ts";
 import { orToolError } from "./errors.ts";
 
 // Each message is written for the model: it says what is wrong and what is allowed.
@@ -31,7 +32,7 @@ const outputSchema = noteSchema.omit({ text: true });
 
 export function registerCreateNote(
 	server: McpServer,
-	kv: KVNamespace,
+	notes: Notes,
 	onNotesChanged: () => void,
 ): void {
 	server.registerTool(
@@ -59,7 +60,7 @@ export function registerCreateNote(
 				"create_note",
 				"The note may not be saved. Use list_notes to check before trying again.",
 				async () => {
-					const note = await saveNote(kv, input);
+					const note = await notes.save(input);
 					onNotesChanged();
 					const { text: _text, ...saved } = note;
 					return {

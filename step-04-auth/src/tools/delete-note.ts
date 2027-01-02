@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { noteSchema, removeNote } from "../notes-store.ts";
+import type { Notes } from "../notes-store.ts";
+import { noteSchema } from "../notes-store.ts";
 import { orToolError, toolError } from "./errors.ts";
 import { noteIdSchema } from "./note-id.ts";
 
@@ -13,7 +14,7 @@ const outputSchema = noteSchema
 
 export function registerDeleteNote(
 	server: McpServer,
-	kv: KVNamespace,
+	notes: Notes,
 	onNotesChanged: () => void,
 ): void {
 	server.registerTool(
@@ -38,7 +39,7 @@ export function registerDeleteNote(
 				"delete_note",
 				"The note may not be deleted. Use get_note to check.",
 				async () => {
-					const note = await removeNote(kv, id);
+					const note = await notes.remove(id);
 					if (note === null) {
 						return toolError(
 							`No note has the ID ${id}, so nothing was deleted. It may already be gone. Use list_notes to find the right ID.`,

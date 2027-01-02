@@ -22,6 +22,6 @@ export async function orToolError(
 		return await run();
 	} catch (error) {
 		console.error(`${tool} failed`, error);
-		return toolError(`The notes store had a problem. ${whatToDo}`);
+		return toolError(`Stockroom had a problem. ${whatToDo}`);
 	}
 }

@@ -1,33 +1,24 @@
-import type { StatelessMcpHandler } from "agents/mcp/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { createAuth } from "./auth/auth.ts";
 import { companiesIn } from "./auth/companies.ts";
 import { authPage } from "./auth/pages.ts";
-import { callerOf, protect } from "./auth/protect.ts";
-import { createServer } from "./server.ts";
+import { protect } from "./auth/protect.ts";
+import { handlerFor } from "./handlers.ts";
 
-// Created once, when the Worker starts. The handler holds no request data:
-// it calls the createServer factory to build a new McpServer for every request.
-// Pass a factory, never a server built once and shared.
-//
-// The per-request server is gone once its response is sent, so it can't tell other
-// clients that the list of notes changed. The handler can: it holds the open
-// subscriptions/listen streams, so the tools announce changes through it.
-const handler: StatelessMcpHandler = createMcpHandler(
-	({ authInfo }) =>
-		createServer({
-			caller: callerOf(authInfo),
-			onNotesChanged: () => handler.notify.resourcesChanged(),
-		}),
+// Answers a browser's OPTIONS question only. It never builds a server.
+const preflight = createMcpHandler(
+	() => {
+		throw new Error("This handler is for OPTIONS requests only.");
+	},
 	{ route: "/mcp" },
 );
 
 export default {
-	async fetch(request, env, ctx): Promise<Response> {
+	async fetch(request, env): Promise<Response> {
 		const { pathname } = new URL(request.url);
 		if (pathname === "/mcp" && request.method === "OPTIONS") {
 			// A browser asks this before the real request, and can't send a token with it.
-			return handler(request, env, ctx);
+			return preflight.fetch(request);
 		}
 
 		// Built for this request only: see createAuth.
@@ -40,8 +31,10 @@ export default {
 		});
 
 		if (pathname === "/mcp") {
-			return protect(request, { auth, companies, baseURL: env.BETTER_AUTH_URL }, (authInfo) =>
-				handler.fetch(request, { authInfo }),
+			return protect(
+				request,
+				{ auth, companies, baseURL: env.BETTER_AUTH_URL },
+				(caller, authInfo) => handlerFor(caller).fetch(request, { authInfo }),
 			);
 		}
 

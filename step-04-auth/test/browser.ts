@@ -1,4 +1,3 @@
-import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import worker from "../src/index.ts";
@@ -22,7 +21,7 @@ export function send(
 		...init,
 		headers,
 	});
-	return worker.fetch(request, env, createExecutionContext());
+	return worker.fetch(request, env);
 }
 
 let people = 0;

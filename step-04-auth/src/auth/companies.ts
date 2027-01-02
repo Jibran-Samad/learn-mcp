@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // The only file that reads and writes company memberships with SQL. A company is a
 // tenant: Better Auth calls it an "organization" and keeps it in the organization
 // and member tables.
@@ -6,11 +8,24 @@ export const roles = ["admin", "member"] as const;
 export type Role = (typeof roles)[number];
 export type Company = { id: string; name: string; role: string };
 
+/** Better Auth's own limit on the size of a company, unless we change it. */
+export const MAX_MEMBERS = 100;
+
+export const memberSchema = z.object({
+	name: z.string().describe("The person's name, as they typed it."),
+	email: z.string().describe("The email they sign in with."),
+	role: z.string().describe("admin or member."),
+});
+
+export type Member = z.infer<typeof memberSchema>;
+
 export type Companies = {
 	/** Every company a person belongs to, oldest first. */
 	listFor(userId: string): Promise<Array<Company>>;
 	/** The person's role in one company right now, or null if they are not in it. */
 	roleOf(userId: string, companyId: string): Promise<string | null>;
+	/** The people in one company, by name. Check that the caller is an admin first. */
+	membersOf(companyId: string): Promise<Array<Member>>;
 	/** Gives a person with no company one of their own, and returns their companies. */
 	ensureOne(userId: string): Promise<Array<Company>>;
 };
@@ -37,6 +52,20 @@ export function companiesIn(db: D1Database): Companies {
 				.prepare("SELECT role FROM member WHERE userId = ?1 AND organizationId = ?2")
 				.bind(userId, companyId)
 				.first<string>("role");
+		},
+
+		async membersOf(companyId) {
+			const { results } = await db
+				.prepare(
+					`SELECT "user".name, "user".email, member.role
+					FROM member JOIN "user" ON "user".id = member.userId
+					WHERE member.organizationId = ?1
+					ORDER BY "user".name, "user".email
+					LIMIT ?2`,
+				)
+				.bind(companyId, MAX_MEMBERS)
+				.all();
+			return z.array(memberSchema).parse(results);
 		},
 
 		async ensureOne(userId) {

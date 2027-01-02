@@ -5,8 +5,8 @@ import {
 	ResourceNotFoundError,
 	ResourceTemplate,
 } from "@modelcontextprotocol/server";
-import type { NoteSummary } from "../notes-store.ts";
-import { listNotes, NOTE_ID_PATTERN, readNote } from "../notes-store.ts";
+import type { Notes, NoteSummary } from "../notes-store.ts";
+import { NOTE_ID_PATTERN } from "../notes-store.ts";
 
 // The SDK builds resources/list itself and drops a next-page cursor, so the list
 // is one page: the newest notes. An older note can still be read by its URI.
@@ -45,14 +45,14 @@ async function orResourceError<T>(method: string, run: () => Promise<T>): Promis
 	}
 }
 
-/** Publishes every note at note://{id}, for the app or the user to attach to a chat. */
-export function registerNoteResource(server: McpServer, kv: KVNamespace): void {
+/** Publishes each of the caller's own notes at note://{id}, for the app or the user to attach to a chat. */
+export function registerNoteResource(server: McpServer, store: Notes): void {
 	server.registerResource(
 		"note",
 		new ResourceTemplate("note://{id}", {
 			list: () =>
 				orResourceError("resources/list", async () => {
-					const { notes } = await listNotes(kv, { limit: NOTES_IN_LIST });
+					const { notes } = await store.list({ limit: NOTES_IN_LIST });
 					return { resources: notes.map(describeNote) };
 				}),
 		}),
@@ -65,7 +65,7 @@ export function registerNoteResource(server: McpServer, kv: KVNamespace): void {
 			orResourceError("resources/read", async () => {
 				// The pattern means a URI can only ever reach note keys in KV.
 				const note =
-					typeof id === "string" && NOTE_ID_PATTERN.test(id) ? await readNote(kv, id) : null;
+					typeof id === "string" && NOTE_ID_PATTERN.test(id) ? await store.read(id) : null;
 				if (note === null) {
 					throw new ResourceNotFoundError(uri.href);
 				}
