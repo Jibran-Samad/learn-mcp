@@ -1,7 +1,8 @@
 import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-export default defineConfig({
+// cf dev runs in "development" mode. Everything else gets the deployed address.
+export default defineConfig(({ mode }) => ({
 	worker: {
 		// Each step deploys as its own Worker, so earlier steps stay live while graded.
 		name: "learn-mcp-step-04",
@@ -18,6 +19,14 @@ export default defineConfig({
 				name: "learn-mcp-step-04-auth",
 				id: "180b011c-7743-4948-8710-275e90b3aa64",
 			}),
+			// The server's own address. Sign-in links and tokens are made for it.
+			BETTER_AUTH_URL: bindings.text(
+				mode === "development"
+					? "http://localhost:5173"
+					: "https://learn-mcp-step-04.jsk-dev.workers.dev",
+			),
+			// Protects sessions and encrypts the signing key. Never written in this file.
+			BETTER_AUTH_SECRET: bindings.secret(),
 		},
 		observability: {
 			enabled: true,
@@ -26,4 +35,4 @@ export default defineConfig({
 			issues: { enabled: true },
 		},
 	},
-});
+}));
