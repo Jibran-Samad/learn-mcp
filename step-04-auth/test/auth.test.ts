@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fetchClientMetadata } from "../src/auth/client-metadata.ts";
 import { companiesIn } from "../src/auth/companies.ts";
 import {
@@ -37,14 +37,6 @@ async function addToNewCompany(person: string, name: string): Promise<string> {
 	]);
 	return id;
 }
-
-// The tests never reach the internet: Claude's document comes from here.
-beforeEach(() => {
-	vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(CLAUDE));
-});
-afterEach(() => {
-	vi.restoreAllMocks();
-});
 
 describe("discovery", () => {
 	it("says which server signs people in for /mcp", async () => {

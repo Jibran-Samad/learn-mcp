@@ -1,7 +1,5 @@
-import { createExecutionContext } from "cloudflare:test";
-import { env } from "cloudflare:workers";
 import { z } from "zod";
-import worker from "../src/index.ts";
+import { Browser, connect, send } from "./browser.ts";
 
 // MCP 2026-07-28 is stateless: there is no initialize handshake and no
 // session header. Instead every request carries its own envelope: the protocol
@@ -91,6 +89,14 @@ const promptSchema = z.object({
 	),
 });
 
+let signedIn: Promise<string> | undefined;
+
+/** Signs in one test user for the whole test file. */
+function accessToken(): Promise<string> {
+	signedIn ??= connect(new Browser("tester")).then((tokens) => tokens.access_token);
+	return signedIn;
+}
+
 type Params = Record<string, z.core.util.JSONType>;
 
 /** A JSON-RPC error, which is how a resource read fails: there is no isError result. */
@@ -109,9 +115,10 @@ export class McpError extends Error {
  * request context, and in tests a stream opened by one call can't then be written
  * to by another, which is what a list-changed notification does.
  */
-function post(method: string, params: Params, id: number, name?: string): Promise<Response> {
+async function post(method: string, params: Params, id: number, name?: string): Promise<Response> {
 	const headers = new Headers({
 		"Content-Type": "application/json",
+		Authorization: `Bearer ${await accessToken()}`,
 		Accept: "application/json, text/event-stream",
 		"MCP-Protocol-Version": PROTOCOL_VERSION,
 		"Mcp-Method": method,
@@ -120,12 +127,11 @@ function post(method: string, params: Params, id: number, name?: string): Promis
 		headers.set("Mcp-Name", name);
 	}
 
-	const request = new Request<unknown, IncomingRequestCfProperties>("http://example.com/mcp", {
+	return send("/mcp", {
 		method: "POST",
 		headers,
 		body: JSON.stringify({ jsonrpc: "2.0", id, method, params: { ...params, _meta: envelope } }),
 	});
-	return worker.fetch(request, env, createExecutionContext());
 }
 
 async function mcpRequest(method: string, params: Params, id: number, name?: string) {

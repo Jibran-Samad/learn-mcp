@@ -15,6 +15,8 @@ export function send(
 	if (!headers.has("cf-connecting-ip")) {
 		headers.set("cf-connecting-ip", "192.0.2.1");
 	}
+	// Real requests always carry a Host header, and the MCP handler checks it.
+	headers.set("Host", new URL(ORIGIN).host);
 	const request = new Request<unknown, IncomingRequestCfProperties>(new URL(path, ORIGIN), {
 		redirect: "manual",
 		...init,
@@ -117,6 +119,15 @@ export async function authorizeAddress(): Promise<string> {
 	return `/api/auth/oauth2/authorize?${query}`;
 }
 
+/** Clicks through the whole sign-up and approval, and returns the app's tokens. */
+export async function connect(person: Browser) {
+	const signInPage = (await person.get(await authorizeAddress())).headers.get("Location") ?? "";
+	const consentPage = await nextAddress(await person.signUp(signInPage));
+	return redeemCode(
+		await nextAddress(await person.post("/oauth2/consent", { accept: true }, consentPage)),
+	);
+}
+
 const tokensSchema = z.object({ access_token: z.string(), refresh_token: z.string() });
 
 function tokenRequest(fields: Record<string, string>): Promise<Response> {
@@ -152,6 +163,8 @@ const claimsSchema = z.object({
 	iss: z.string(),
 	aud: z.union([z.string(), z.array(z.string())]),
 	org_id: z.string(),
+	azp: z.string(),
+	scope: z.string(),
 });
 
 /** Reads a token's claims without checking the signature. Only for looking inside in a test. */

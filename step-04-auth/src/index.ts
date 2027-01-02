@@ -3,6 +3,7 @@ import { createMcpHandler } from "agents/mcp/server";
 import { createAuth } from "./auth/auth.ts";
 import { companiesIn } from "./auth/companies.ts";
 import { authPage } from "./auth/pages.ts";
+import { callerOf, protect } from "./auth/protect.ts";
 import { createServer } from "./server.ts";
 
 // Created once, when the Worker starts. The handler holds no request data:
@@ -13,15 +14,19 @@ import { createServer } from "./server.ts";
 // clients that the list of notes changed. The handler can: it holds the open
 // subscriptions/listen streams, so the tools announce changes through it.
 const handler: StatelessMcpHandler = createMcpHandler(
-	() => createServer({ onNotesChanged: () => handler.notify.resourcesChanged() }),
+	({ authInfo }) =>
+		createServer({
+			caller: callerOf(authInfo),
+			onNotesChanged: () => handler.notify.resourcesChanged(),
+		}),
 	{ route: "/mcp" },
 );
 
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const { pathname } = new URL(request.url);
-		if (pathname === "/mcp") {
-			// Still open to everyone. Instruction 5 puts it behind sign-in.
+		if (pathname === "/mcp" && request.method === "OPTIONS") {
+			// A browser asks this before the real request, and can't send a token with it.
 			return handler(request, env, ctx);
 		}
 
@@ -33,6 +38,12 @@ export default {
 			baseURL: env.BETTER_AUTH_URL,
 			secret: env.BETTER_AUTH_SECRET,
 		});
+
+		if (pathname === "/mcp") {
+			return protect(request, { auth, companies, baseURL: env.BETTER_AUTH_URL }, (authInfo) =>
+				handler.fetch(request, { authInfo }),
+			);
+		}
 
 		// Better Auth answers its own API and the discovery documents that tell an AI
 		// app where to sign in.
